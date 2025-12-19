@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Артем Банк</title>
+
+<style>
+:root{--bg:#f0f2f5;--card:#ffffff;--accent:#4caf50;--accent2:#2196f3;--warn:#ff9800;--danger:#f44336;--text:#111;--muted:#555}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);font-family:Segoe UI,Roboto,Arial;color:var(--text)}
+.screen{display:none;padding:16px;min-height:100vh;animation:fade .3s ease}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+.logo{font-size:24px;font-weight:900;text-align:center;margin-bottom:16px}
+.hero{background:linear-gradient(135deg,#4caf50,#2196f3);border-radius:18px;padding:16px;color:#fff;text-align:center;}
+input,button{width:100%;padding:12px;border-radius:14px;border:none;margin-top:8px;font-size:16px}
+input{background:#e8f0fe;color:#111;border:1px solid #ccc}
+button{background:var(--accent);color:#fff;font-weight:800;cursor:pointer}
+button.secondary{background:var(--accent2)}
+button.warn{background:var(--warn)}
+button.ghost{background:transparent;color:var(--accent2);border:1px solid var(--accent2)}
+.small{color:var(--muted);font-size:13px}
+.big{font-size:32px;font-weight:900}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+</style>
+</head>
+
+<body>
+
+<div id="login" class="screen active">
+  <div class="hero">
+    <div class="logo">Артем Банк</div>
+    <p class="small">BZZ 🐝</p>
+  </div>
+  <div class="card">
+    <input id="lCard" placeholder="Номер карты">
+    <input id="lExp" placeholder="MM/YY">
+    <input id="lCvv" placeholder="CVV">
+    <input id="lFIO" placeholder="ФИО">
+    <button id="loginBtn">Войти</button>
+    <p id="lErr" class="small"></p>
+    <p class="small"><a href="#" id="virtLink">Создать виртуальную</a></p>
+  </div>
+</div>
+
+<div id="cards" class="screen">
+  <div class="card">
+    <button class="virtCardBtn" data-type="debit">Дебетовая</button>
+    <button class="virtCardBtn" data-type="credit">Кредитная</button>
+    <button class="virtCardBtn" data-type="kids">Детская</button>
+    <button class="virtCardBtn" data-type="special">Спец «Муха»</button>
+  </div>
+  <button class="ghost" onclick="show('login')">Назад</button>
+</div>
+
+<div id="dash" class="screen">
+  <div class="logo">Артем Банк</div>
+  <div class="card">
+    <div id="bal" class="big"></div>
+    <div id="meta" class="small"></div>
+  </div>
+  <button id="adminBtn" class="warn" style="display:none">АДМИН</button>
+  <button class="ghost" onclick="logout()">Выйти</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+let users = JSON.parse(localStorage.getItem('users') || '{}');
+const ADMIN = '0101 0202 0303 0404';
+let cur = null;
+
+function save(){ localStorage.setItem('users', JSON.stringify(users)); }
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+if(!users[ADMIN]){
+  users[ADMIN]={
+    type:'special',
+    balance:Infinity,
+    comm:0,
+    cvv:'132',
+    exp:'01/30',
+    pin:'1323',
+    reg:'01.01.2024',
+    hist:[],
+    pts:0,
+    fio:'ADMIN BZZ 🐝'
+  };
+  save();
+}
+
+function login(){
+  const c=lCard.value.trim();
+  const e=lExp.value.trim();
+  const v=lCvv.value.trim();
+  if(!users[c]) return lErr.textContent='Карта не существует';
+  if(users[c].cvv!==v || users[c].exp!==e)
+    return lErr.textContent='Неверные данные';
+  cur=c;
+  openDash();
+}
+
+function openDash(){
+  const u=users[cur];
+  bal.textContent=(u.balance===Infinity?'∞':u.balance)+' ₽';
+  meta.textContent=`${u.type} • CVV ${u.cvv} • до ${u.exp}`;
+  adminBtn.style.display = cur===ADMIN?'block':'none';
+  show('dash');
+}
+
+function logout(){
+  cur=null;
+  show('login');
+}
+
+loginBtn.onclick=login;
+virtLink.onclick=()=>show('cards');
+
+document.querySelectorAll('.virtCardBtn').forEach(btn=>{
+  btn.onclick=()=>{
+    const num='4000 '+Math.floor(Math.random()*9999);
+    users[num]={type:btn.dataset.type,balance:100,cvv:'111',exp:'01/30'};
+    save();
+    alert('Карта создана:\n'+num);
+    show('login');
+  };
+});
+
+})();
+</script>
+
+</body>
+</html>
